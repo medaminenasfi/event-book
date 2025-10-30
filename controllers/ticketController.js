@@ -69,4 +69,30 @@ async function listUserTickets(req, res, next) {
   }
 }
 
-module.exports = { purchaseTicket, confirmPurchase, listUserTickets };
+module.exports = { purchaseTicket, confirmPurchase, listUserTickets, quickPurchase };
+
+// quickPurchase: create a purchased ticket without Stripe (dev/testing)
+async function quickPurchase(req, res, next) {
+  try {
+    // Allow quickPurchase in non-production or when explicitly enabled via env var
+    if (process.env.NODE_ENV === 'production' && process.env.ENABLE_QUICK_PURCHASE !== 'true') {
+      return res.status(403).json({ message: 'quick purchase disabled' });
+    }
+    const { event_id, quantity = 1 } = req.body;
+    const userId = req.user.id;
+    if (!event_id) return res.status(400).json({ message: 'event_id required' });
+
+    const ev = await db.query('SELECT id, price FROM events WHERE id=$1', [event_id]);
+    if (!ev.rowCount) return res.status(404).json({ message: 'event not found' });
+
+    // create purchased ticket directly
+    const t = await db.query(
+      'INSERT INTO tickets (user_id, event_id, quantity, status, purchased_at) VALUES ($1,$2,$3,$4,NOW()) RETURNING *',
+      [userId, event_id, quantity, 'purchased']
+    );
+
+    res.json({ message: 'ticket purchased (quick)', ticket: t.rows[0] });
+  } catch (err) {
+    next(err);
+  }
+}

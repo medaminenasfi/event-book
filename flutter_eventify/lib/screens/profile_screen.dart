@@ -31,24 +31,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text('Profile')),
-      body: _loading ? Center(child: CircularProgressIndicator()) : Padding(
-        padding: EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Email: $_email'),
-            SizedBox(height: 12),
-            Text('Your Tickets', style: TextStyle(fontWeight: FontWeight.bold)),
-            Expanded(child: ListView.builder(
-              itemCount: _tickets.length,
-              itemBuilder: (ctx, i) {
-                final t = _tickets[i];
-                return ListTile(title: Text(t.eventTitle ?? 'Ticket'), subtitle: Text('Qty: ${t.quantity} - ${t.status}'));
-              },
-            ))
-          ],
-        ),
-      ),
+      body: _loading
+          ? Center(child: CircularProgressIndicator())
+          : Padding(
+              padding: EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14.0),
+                      child: Row(
+                        children: [
+                          CircleAvatar(child: Icon(Icons.person)),
+                          SizedBox(width: 12),
+                          Expanded(child: Text(_email, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+                          OutlinedButton(onPressed: () => Navigator.pushNamed(context, '/'), child: Text('Browse'))
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 16),
+                  Text('Your Tickets', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  SizedBox(height: 8),
+                  Expanded(
+                    child: _tickets.isEmpty
+                        ? Center(child: Text('No tickets yet — book an event to get started'))
+                        : ListView.builder(
+                            itemCount: _tickets.length,
+                            itemBuilder: (ctx, i) {
+                              final t = _tickets[i];
+                              return Card(
+                                child: ListTile(
+                                  leading: Icon(Icons.confirmation_num),
+                                  title: Text(t.eventTitle ?? 'Ticket'),
+                                  subtitle: Text('Qty: ${t.quantity} • ${t.status}'),
+                                  trailing: Text(t.eventId != null ? 'Event #${t.eventId}' : ''),
+                                ),
+                              );
+                            },
+                          ),
+                  )
+                ],
+              ),
+            ),
     );
   }
 }

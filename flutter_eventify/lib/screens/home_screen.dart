@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../models/event.dart';
 import 'event_details_screen.dart';
+import '../widgets/event_card.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback onToggleLocale;
@@ -15,6 +16,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<EventModel> _events = [];
   String _query = '';
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -24,11 +26,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadEvents() async {
     setState(() => _loading = true);
-    final events = await ApiService.instance.listEvents();
-    setState(() {
-      _events = events;
-      _loading = false;
-    });
+    try {
+      final events = await ApiService.instance.listEvents();
+      setState(() {
+        _events = events;
+        _error = null;
+      });
+    } catch (e) {
+      setState(() {
+        _error = 'Failed to load events. Please check your backend and network.';
+      });
+    } finally {
+      setState(() => _loading = false);
+    }
   }
 
   @override
@@ -55,23 +65,34 @@ class _HomeScreenState extends State<HomeScreen> {
           Expanded(
             child: _loading
                 ? Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: _loadEvents,
-                    child: ListView.builder(
-                      itemCount: displayed.length,
-                      itemBuilder: (ctx, i) {
-                        final e = displayed[i];
-                        return ListTile(
-                          leading: e.imageUrl != null ? Image.network(e.imageUrl!, width: 60, height: 60, fit: BoxFit.cover) : null,
-                          title: Text(e.title),
-                          subtitle: Text(e.startTime ?? ''),
-                          trailing: Text(e.price == 0 ? 'Free' : '\$${e.price}'),
-                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailsScreen(event: e))),
-                        );
-                      },
-                    ),
-                  ),
-          )
+                : _error != null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(_error!, textAlign: TextAlign.center),
+                              SizedBox(height: 12),
+                              ElevatedButton(onPressed: _loadEvents, child: Text('Retry'))
+                            ],
+                          ),
+                        ),
+                      )
+                    : RefreshIndicator(
+                        onRefresh: _loadEvents,
+                        child: ListView.builder(
+                          itemCount: displayed.length,
+                          itemBuilder: (ctx, i) {
+                            final e = displayed[i];
+                            return EventCard(
+                              event: e,
+                              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailsScreen(event: e))),
+                            );
+                          },
+                        ),
+                      ),
+          ),
         ],
       ),
     );
