@@ -37,7 +37,11 @@ class _LoginScreenState extends State<LoginScreen> {
         if (token != null) {
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('token', token);
-              await prefs.setString('user_email', email);
+                await prefs.setString('user_email', email);
+                // Save name when registering
+                if (_isRegister && name.isNotEmpty) {
+                  await prefs.setString('user_name', name);
+                }
               await ApiService.instance.syncLocalTickets();
               Navigator.of(context).pushReplacementNamed('/');
           return;
